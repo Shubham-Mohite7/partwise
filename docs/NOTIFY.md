@@ -83,6 +83,52 @@ The once-per-opening memory lives in the server process, not on disk. After a st
 
 Placeholders only: swap `<your webhook address>` and `<your topic>` for your own. Keep real webhook addresses out of anything you commit; most of them work like a password.
 
+### Append to a local log
+
+Save this as `notify-local.mjs` outside the repository. It reads one event
+from stdin and appends one JSON line to the file you choose:
+
+```js
+import { appendFile } from 'node:fs/promises';
+
+try {
+  const file = process.argv[2];
+  if (!file) throw new Error('Choose a log file');
+  process.stdin.setEncoding('utf8');
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  const payload = JSON.parse(raw);
+  const { event, taskId, title } = payload;
+  if (![event, taskId, title].every(value => typeof value === 'string')) {
+    throw new Error('Expected event, taskId and title strings');
+  }
+  await appendFile(file, `${JSON.stringify({ event, taskId, title })}\n`, { encoding: 'utf8', mode: 0o600 });
+} catch {
+  process.stderr.write('Could not append the notification\n');
+  process.exitCode = 1;
+}
+```
+
+Create the log's parent directory first. Use absolute paths so the receiver
+works regardless of the server's working directory. In your local config:
+
+```json
+"notify": {
+  "on": true,
+  "webhook": "",
+  "command": ["node", "<path to notify-local.mjs>", "<path to your log file>"],
+  "includeText": false
+}
+```
+
+Restart the server after saving the config. The command arguments contain
+only your script and destination paths; the event stays on stdin. The file
+contains only `event`, `taskId` and `title`, one line per delivered event.
+No webhook is configured, so this recipe sends nothing over the network.
+Keep the log private: task titles can still contain information you care about.
+A missing directory or failed write exits 1 and counts as a failed delivery;
+Partwise does not retry it or stop the task.
+
 ### OpenClaw (to reach Telegram)
 
 If your gateway takes incoming webhooks, point Partwise at it and let the gateway do the relaying:

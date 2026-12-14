@@ -4,6 +4,10 @@ Every change that matters to someone running Partwise lands here, newest first. 
 
 ## [Unreleased]
 
+### Added
+
+- A local notification-log recipe that reads events from stdin and appends only the default payload.
+
 ### Changed
 
 - The fixture check now shows the first differing line with short previews of the built and on-disk text.
