@@ -457,6 +457,21 @@ function treeFiles(root) {
   return out.sort();
 }
 
+function previewLine(line, width = 80) {
+  return JSON.stringify(line.length > width ? `${line.slice(0, width - 3)}...` : line);
+}
+function firstDiffSummary(wantStr, gotStr) {
+  const wantLines = wantStr.split('\n'), gotLines = gotStr.split('\n');
+  const len = Math.max(wantLines.length, gotLines.length);
+  for (let i = 0; i < len; i++) {
+    const w = wantLines[i], g = gotLines[i];
+    if (w !== g) {
+      return `line ${i + 1}: built ${w === undefined ? '<EOF>' : previewLine(w)}, disk ${g === undefined ? '<EOF>' : previewLine(g)}`;
+    }
+  }
+  return '';
+}
+
 const args = process.argv.slice(2);
 const mode = args.length === 0 ? '--write' : args[0];
 if (args.length > 1 || !['--write', '--check', '--list'].includes(mode)) {
@@ -486,7 +501,9 @@ try {
     const want = fs.readFileSync(path.join(tmp, ...r.split('/'))), got = fs.readFileSync(path.join(HERE, ...r.split('/')));
     if (want.equals(got)) continue;
     const lf = Buffer.from(got.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
-    problems.push(lf.equals(want) ? `changed: tests/fixtures/${r} (only CRLF line endings: check it out with LF, for example tests/fixtures/** text eol=lf)` : `changed: tests/fixtures/${r}`);
+    problems.push(lf.equals(want)
+      ? `changed: tests/fixtures/${r} (only CRLF line endings: check it out with LF, for example tests/fixtures/** text eol=lf)`
+      : `changed: tests/fixtures/${r} (${firstDiffSummary(want.toString('utf8'), got.toString('utf8'))})`);
   }
   for (const r of have) if (!built.includes(r)) problems.push(`extra: tests/fixtures/${r}`);
 } finally {
