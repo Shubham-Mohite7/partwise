@@ -6,6 +6,7 @@ Every change that matters to someone running Partwise lands here, newest first. 
 
 ### Added
 
+- A hygiene check (`tests/hygiene/spdx-header.mjs`) verifying that every source file keeps its `SPDX-License-Identifier: AGPL-3.0-only` header.
 - A local notification-log recipe that reads events from stdin and appends only the default payload.
 
 ### Changed

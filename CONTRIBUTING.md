@@ -15,6 +15,7 @@ Every rule here maps to code in this tree. They are load-bearing, not decorative
 - **Exact pins for the dashboard.** `dashboard/app-src/package.json` pins exact versions and its lockfile stays in step. `tests/hygiene/deps-pinned.mjs` fails on a version range, so a stray caret gets caught.
 - **Streamer mode for screenshots.** The dashboard's top bar has a streamer mode switch, off by default, that shows labels in place of names, emails and paths (`dashboard/lib/streamer.js`, `dashboard/app-src/src/lib/streamer-dom.ts`). Flip it on before you screenshot anything for an issue or a PR.
 - **Nothing real in public.** Never paste tokens, keys, email addresses, real paths or hostnames into an issue, a log, a fixture, a test or a screenshot. A placeholder like `<your folder>` makes the point just as well.
+- **SPDX header on every source file.** New `.mjs`, `.js`, `.cjs`, `.ts`, `.tsx`, `.css`, `.html` and `.ps1` files start with `SPDX-License-Identifier: AGPL-3.0-only` on line 1 (or line 2 after `#!` or `<!doctype html>`), checked by `tests/hygiene/spdx-header.mjs`.
 
 ## Run the checks
 
