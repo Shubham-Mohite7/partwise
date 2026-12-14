@@ -279,18 +279,86 @@ function checkRepoPath(rel, { root, cache, ignore }) {
   if (isIgnored(ignore, rel)) return null;
   return 'does not exist';
 }
+function headingSlugs(text) {
+  const slugs = new Set();
+  const counts = new Map();
+  let fence = null;
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const fm = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fm) {
+      if (!fence) fence = fm[1][0];
+      else if (fm[1][0] === fence) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    const hm = line.match(/^\s{0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/);
+    if (!hm) continue;
+    const plain = hm[1]
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/<[^>]+>/g, '')
+      .replace(/[`*_~]/g, '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .replace(/\s/g, '-');
+    const n = counts.get(plain) || 0;
+    counts.set(plain, n + 1);
+    slugs.add(n === 0 ? plain : `${plain}-${n}`);
+  }
+  return slugs;
+}
+function slugsFor(absPath, cache) {
+  if (!cache.anchors) cache.anchors = new Map();
+  let slugs = cache.anchors.get(absPath);
+  if (!slugs) {
+    try {
+      slugs = headingSlugs(fs.readFileSync(absPath, 'utf8'));
+    } catch {
+      slugs = new Set();
+    }
+    cache.anchors.set(absPath, slugs);
+  }
+  return slugs;
+}
+function hasAnchor(absPath, anchor, cache) {
+  const slugs = slugsFor(absPath, cache);
+  const norm = anchor.toLowerCase();
+  if (slugs.has(norm)) return true;
+  try {
+    return slugs.has(decodeURIComponent(norm));
+  } catch {
+    return false;
+  }
+}
 function checkLink(target, { file, root, cache, ignore }) {
-  let t = String(target || '').trim();
-  if (!t || t.startsWith('<') || t.startsWith('#') || SCHEME_RE.test(t) || PLACEHOLDER_RE.test(t)) return null;
-  t = t.replace(/[#?].*$/, '');
+  const raw = String(target || '').trim();
+  if (!raw || raw.startsWith('<') || SCHEME_RE.test(raw) || PLACEHOLDER_RE.test(raw)) return null;
+  if (raw.startsWith('#')) {
+    const anchor = raw.slice(1);
+    if (!anchor) return null;
+    return hasAnchor(file, anchor, cache) ? null : { rel: raw, why: 'anchor does not exist' };
+  }
+  const hashIdx = raw.indexOf('#');
+  const anchor = hashIdx >= 0 ? raw.slice(hashIdx + 1) : '';
+  let t = (hashIdx >= 0 ? raw.slice(0, hashIdx) : raw).replace(/\?.*$/, '');
   if (!t || t.startsWith('/') || t.startsWith('~') || /^[A-Za-z]:/.test(t)) return null;
   const abs = path.resolve(path.dirname(file), t);
   const rel = path.relative(root, abs);
-  if (!rel) return null;
+  if (!rel) {
+    if (anchor && abs.toLowerCase().endsWith('.md') && !hasAnchor(abs, anchor, cache)) {
+      return { rel: `#${anchor}`, why: 'anchor does not exist' };
+    }
+    return null;
+  }
   if (rel.startsWith('..') || path.isAbsolute(rel)) return { rel: t, why: 'leaves the repo' };
   const relSlash = toSlash(rel) + (/[\\/]$/.test(t) ? '/' : '');
   const why = checkRepoPath(relSlash, { root, cache, ignore });
-  return why ? { rel: relSlash, why } : null;
+  if (why) return { rel: relSlash, why };
+  if (anchor && abs.toLowerCase().endsWith('.md') && !hasAnchor(abs, anchor, cache)) {
+    return { rel: `${relSlash}#${anchor}`, why: 'anchor does not exist' };
+  }
+  return null;
 }
 
 // ---------- the phrase rule ----------
@@ -449,7 +517,7 @@ export function selfTest({ log = console.log } = {}) {
       `A part runs as a headless ${vendor}`,
       'Code run, and `claude --version` prints the CLI version. A lowercase mock-claude name is fine.',
       '',
-      'Links: [the thing](../tools/lib/thing.mjs), [other](other.md#top), [a folder](../tools/lib/), [home](#top),',
+      'Links: [the thing](../tools/lib/thing.mjs), [other](other.md#other), [a folder](../tools/lib/), [home](#clean-doc),',
       '[a site](https://example.org/x) and ![a screenshot of the dashboard](images/shot.png).',
       '',
       'Code: `tools/lib/thing.mjs`, `node tools/lib/thing.mjs --flag`, `tools/lib/`, `README.md`, `tools/lib/thing.mjs:12`,',
@@ -469,7 +537,7 @@ export function selfTest({ log = console.log } = {}) {
       '',
     ].join('\n'));
     const plants = {
-      path: put('docs/plant-path.md', '# Paths\n\nSee `tools/lib/missing.mjs`, `tools/lib/thing.mjs/` and [the guide](missing-guide.md).\n'),
+      path: put('docs/plant-path.md', '# Paths\n\nSee `tools/lib/missing.mjs`, `tools/lib/thing.mjs/` and [the guide](missing-guide.md), [bad anchor](other.md#no-such-heading), [bad local](#missing-local).\n'),
       phrase: put('docs/plant-phrase.md', `# Words\n\nIt lets you ${getAround} the usage ${limitsNoun} with style.\nNo ${shareVerb} of\naccounts. It is ${ready}.\n`),
       email: put('docs/plant-email.md', `# Mail\n\nWrite to ${address} for help.\n`),
       claude: put('docs/plant-claude.md', `# ${product} helper\n\nAsk ${vendor} to do it. ![${product} logo](images/shot.png)\n`),
@@ -479,7 +547,7 @@ export function selfTest({ log = console.log } = {}) {
     const run = (f) => checkFile(f, { root: base, ignore: ign });
     const cleanFound = run(clean);
     check('clean doc passes', cleanFound.length === 0, cleanFound.map((f) => formatFinding(clean, f, base)).join('; '));
-    const want = { path: 3, phrase: 3, email: 1, claude: 3 };
+    const want = { path: 5, phrase: 3, email: 1, claude: 3 };
     for (const rule of RULES) {
       const found = run(plants[rule]);
       const mine = found.filter((f) => f.rule === rule);
