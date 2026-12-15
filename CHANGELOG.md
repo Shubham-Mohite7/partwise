@@ -11,6 +11,8 @@ Every change that matters to someone running Partwise lands here, newest first. 
 
 ### Changed
 
+- The example config explains run slots, the free-disk floor, and landing settings.
+
 - The fixture check now shows the first differing line with short previews of the built and on-disk text.
 
 ## [0.1.0]
