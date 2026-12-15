@@ -6,6 +6,7 @@ Every change that matters to someone running Partwise lands here, newest first. 
 
 ### Added
 
+- A unit test for the part clock (`tests/sched/part-clock.mjs`) covering `activeMinutes` work, critic, overlap, gap, and open-attempt rules.
 - A local notification-log recipe that reads events from stdin and appends only the default payload.
 
 ### Changed
