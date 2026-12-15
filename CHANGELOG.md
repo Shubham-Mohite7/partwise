@@ -6,10 +6,13 @@ Every change that matters to someone running Partwise lands here, newest first. 
 
 ### Added
 
+- A unit test for the part clock (`tests/sched/part-clock.mjs`) covering `activeMinutes` work, critic, overlap, gap, and open-attempt rules.
 - A hygiene check (`tests/hygiene/spdx-header.mjs`) verifying that every source file keeps its `SPDX-License-Identifier: AGPL-3.0-only` header.
 - A local notification-log recipe that reads events from stdin and appends only the default payload.
 
 ### Changed
+
+- The example config explains run slots, the free-disk floor, and landing settings.
 
 - The fixture check now shows the first differing line with short previews of the built and on-disk text.
 

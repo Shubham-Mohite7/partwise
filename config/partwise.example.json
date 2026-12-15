@@ -3,7 +3,10 @@
   "_keys": {
     "stateDir": "the state folder: tasks, runtime, comms and the dashboard data live in it. Relative to the code root, or absolute. Git ignores the default one. HQ_ENV wins over it.",
     "projectsRoot": "the root folder: where a relative project path starts, and where a task with no project runs. Relative to the code root, or absolute. Empty means the folder that holds this repo.",
-    "projects": "the repos the merge queue, the git scan and the dashboard watch. id: letters, digits, dot, dash or underscore. name: what the dashboard shows. path: the folder, relative to projectsRoot or absolute. deploysOnMain: true when a push to the default branch goes live somewhere.",
+    "projects": "the repos the merge queue, the git scan and the dashboard watch. id: letters, digits, dot, dash or underscore. name: what the dashboard shows. path: the folder, relative to projectsRoot or absolute. deploysOnMain: true when a push to the default branch goes live somewhere. target and testCommand may override the landing defaults for this project.",
+    "runSlots": "how many parts may run at once: a whole number from 1 to 16, default 5.",
+    "diskFloorGB": "minimum free GB on the state folder's disk before a run can start; default 15.",
+    "land": "controls how finished parts land. auto: false. testTimeoutMin: 20 minutes. authors: empty list. testCommand: empty string. target: main.",
     "displayName": "what the dashboard calls you.",
     "worktreeRoot": "the one folder every repo's worktrees go in. Relative to the code root, or absolute. Empty means a worktrees folder inside the data folder.",
     "dataRoot": "Partwise's data folder for big files, such as worktrees and build caches. Relative to the code root, or absolute. Empty means a partwise-data folder in your home folder.",
